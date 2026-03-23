@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>שאגת הארי 🦁 — המשימה של כולנו</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{}}};</script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/framer-motion@11/dist/framer-motion.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    *{box-sizing:border-box;}
+    body{margin:0;font-family:'Segoe UI',Arial,sans-serif;-webkit-tap-highlight-color:transparent;}
+    html{scroll-behavior:smooth;}
+
+    /* Shield glow pulse */
+    @keyframes shieldGlow{0%,100%{filter:drop-shadow(0 0 4px #facc15) drop-shadow(0 0 8px #f59e0b);}50%{filter:drop-shadow(0 0 11px #facc15) drop-shadow(0 0 22px #f59e0b);}}
+    .shield-glow{animation:shieldGlow 2.1s ease-in-out infinite;}
+
+    /* Gold bar shimmer */
+    @keyframes shimmer{0%{transform:translateX(-140%);}100%{transform:translateX(340%);}}
+    .bar-shimmer{animation:shimmer 2s linear infinite;}
+
+    /* Progress track glow */
+    @keyframes trackPulse{0%,100%{box-shadow:0 0 4px rgba(250,204,21,.2);}50%{box-shadow:0 0 14px rgba(250,204,21,.6);}}
+    .track-pulse{animation:trackPulse 2s ease-in-out infinite;}
+
+    /* Threat pulsing red glow */
+    @keyframes threatPulse{0%,100%{box-shadow:0 0 6px 2px rgba(239,68,68,.7);}50%{box-shadow:0 0 14px 5px rgba(239,68,68,1);}}
+    .threat-pulse{animation:threatPulse 0.75s ease-in-out infinite;}
+
+    /* Certificate gold border shimmer */
+    @keyframes certGlow{0%,100%{box-shadow:0 0 20px rgba(250,204,21,.35),inset 0 0 20px rgba(250,204,21,.05);}50%{box-shadow:0 0 40px rgba(250,204,21,.6),inset 0 0 30px rgba(250,204,21,.1);}}
+    .cert-glow{animation:certGlow 2.5s ease-in-out infinite;}
+
+    /* Print: show only the certificate */
+    @media print{
+      body>*{visibility:hidden!important;}
+      #cert-printable,#cert-printable *{visibility:visible!important;}
+      #cert-printable{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;background:white!important;padding:24px!important;}
+      .no-print{display:none!important;}
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const {useState,useEffect,useRef,useMemo,useCallback}=React;
+const {motion,AnimatePresence}=Motion;
+
+/* ═══════════════════════════════════════════════════════════════════════
+   GAME DATA
+═══════════════════════════════════════════════════════════════════════ */
+const LEVELS=[
+  {
+    id:1,
+    title:"שלב 1: ידידות שנשברה",
+    emoji:"📜",
+    gradient:"from-yellow-400 to-amber-500",
+    border:"border-yellow-400",
+    bullets:[
+      "פעם, לפני שנולדתם, ישראל ואיראן היו חברים טובים מאוד! 🌟",
+      "הם סחרו יחד, דיברו יחד, וחיו בשלום.",
+      "אבל בשנת 1979 קרתה מהפכה (שינוי גדול מאוד) באיראן. 🌪️",
+      "מנהיגים חדשים עלו לשלטון שבחרו להיות אויבים של ישראל.",
+      "מאז אותו יום ניסו לפגוע בנו — אבל ישראל חזקה! 🛡️🦁",
+    ],
+    scroll:"פעם מטוסים טסו בין ישראל לאיראן כל יום! איראן היא מדינה יפהפייה עם המון היסטוריה, ועמה היה לנו שלום.",
+  },
+  {
+    id:2,
+    title:"שלב 2: המנהיגים",
+    emoji:"👑",
+    gradient:"from-blue-500 to-blue-700",
+    border:"border-blue-400",
+    bullets:[
+      "בואו נכיר את השחקנים החשובים בסיפור שלנו! 🎭",
+      "יש לנו מנהיגים שנלחמים עבורנו — ומנהיג שמנסה לפגוע בנו.",
+      "לחצו על 💬 של כל מנהיג כדי לשמוע מה יש לו לומר!",
+    ],
+    scroll:'ארה"ב הייתה הראשונה בעולם להכיר בישראל ב-1948 — הנשיא טרומן חתם תוך 11 דקות בלבד!',
+    leaders:[
+      {img:"images/netanyahu.jpg",fb:"🇮🇱",name:"בנימין נתניהו",role:"ראש ממשלת ישראל",
+       desc:"המנהיג שלנו — שומר על ישראל ומקבל החלטות כדי שנהיה בטוחים.",
+       quote:"ביחד ננצח ונשמור על הבית!",side:"hero"},
+      {img:"images/trump.jpg",fb:"🇺🇸",name:"דונלד טראמפ",role:"נשיא ארצות הברית",
+       desc:'ארה"ב היא ברית הכי חזקה של ישראל — הם תמיד לצדנו! 🤝',
+       quote:"אנחנו החברים הכי טובים של ישראל!",side:"hero"},
+      {img:"images/khamenei.jpg",fb:"🇮🇷",name:"עלי חמינאי",role:"מנהיג איראן",
+       desc:"הוא בחר להיות האויב של ישראל. אנחנו פועלים להגן על עצמנו ממנו.",
+       quote:"בחרתי בדרך אחרת, אבל אנחנו מקווים לעתיד שלום.",side:"rival"},
+    ],
+  },
+  {
+    id:3,
+    title:"שלב 3: המשימה שלנו",
+    emoji:"🛡️",
+    gradient:"from-amber-500 to-blue-700",
+    border:"border-yellow-400",
+    bullets:[
+      "ישראל וארה\"ב עובדות יחד כדי למנוע מאיראן לבנות נשק גרעיני מסוכן. 🤝",
+      "הצבא שלנו, צה\"ל, הוא אחד החזקים בעולם! 💪",
+      "'כיפת ברזל' יורטת טילים בשמיים לפני שהם פוגעים! 🚀",
+      "חשוב לדעת: עם איראן הוא לא האויב! 💙 רבים מהאיראנים רוצים שלום וחיים טובים — האויב הוא המשטר שמנהיג אותם.",
+      "אנחנו לא רוצים מלחמה — אנחנו רוצים שלום! 🕊️🇮🇱",
+    ],
+    scroll:"מערכת 'כיפת ברזל' היא המצאה ישראלית! היא מחשבת תוך שבריר שנייה היכן יפול כל טיל — ומיירטת אותו!",
+  },
+];
+
+/* 6 trivia questions, split into 3 rounds of 2 */
+const TRIVIA_ROUNDS=[
+  [
+    {q:"מתי קרתה המהפכה באיראן שהפכה אותה לאויבת ישראל?",
+     opts:["1948","1967","1979","2000"],c:2,
+     fact:"לפני המהפכה ישראל ואיראן שיתפו פעולה ברפואה, חקלאות ואנרגיה!"},
+    {q:"מה היה יחסה של ממשלת איראן לישראל לפני שנת 1979?",
+     opts:["היו אויבים","היו ניטרלים","היו חברות","לא הכירו זה את זה"],c:2,
+     fact:"היו טיסות ישירות בין תל אביב לטהרן ואיראן היתה קרובה לעולם המערבי!"},
+  ],
+  [
+    {q:'כמה תמיכה ביטחונית שנתית ארה"ב מספקת לישראל?',
+     opts:["100 מיליון $","1 מיליארד $","3.8 מיליארד $","10 מיליארד $"],c:2,
+     fact:'ארה"ב גם עוזרת לישראל לפתח מערכות כמו כיפת ברזל ומצבץ דוד!'},
+    {q:"מי הכריז ראשון בעולם שהוא מכיר במדינת ישראל ב-1948?",
+     opts:["בריטניה","ארצות הברית","צרפת","רוסיה"],c:1,
+     fact:"נשיא ארה\"ב טרומן הכיר בישראל תוך 11 דקות בלבד מרגע ההכרזה!"},
+  ],
+  [
+    {q:"כמה אחוזים מהטילים שנורים לישראל יורטת כיפת ברזל?",
+     opts:["כ-50%","כ-70%","מעל 90%","100%"],c:2,
+     fact:"כיפת ברזל פותחה תוך פחות מ-4 שנים ויורטת טילים תוך שניות ספורות!"},
+    {q:"מה חושבים רבים מתושבי איראן על ממשלתם?",
+     opts:["הם אוהבים אותה","הם לא מתעניינים","רבים רוצים שינוי וחופש","הם בעד מלחמה"],c:2,
+     fact:"ב-2019 וב-2022 יצאו מיליוני איראנים להפגין נגד הממשלה ולבקש שינוי!"},
+  ],
+];
+
+const MG_DATA={
+  mg1:{title:'מרוץ לממ"ד! 🏃',emoji:"🦁",
+    desc:'כשנשמעת אזעקה צריך לרוץ לממ"ד (חדר ביטחון) מהר ככל האפשר! לחץ/י על הכפתור הגדול שוב ושוב כדי לעזור לאריה להגיע לממ"ד בזמן.',
+    tip:'⏱️ יש לך 15 שניות | 🏆 15 לחיצות = הצלחה!',
+    gradient:"from-orange-400 to-yellow-400"},
+  mg2:{title:"כיפת ברזל! 🛡️",emoji:"🚀",
+    desc:"טילים נורים לעבר ישראל! עזור/י לכיפת הברזל לירוט אותם לפני שהם פוגעים בערים שלנו.",
+    tip:"🎯 ירוט 5 טילים כדי לנצח | ⚠️ אל תאפשר/י ל-3 לפגוע",
+    gradient:"from-blue-600 to-blue-800"},
+};
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ANIMATION VARIANTS
+═══════════════════════════════════════════════════════════════════════ */
+const fadeUp={
+  hidden:{opacity:0,y:34},
+  visible:{opacity:1,y:0,transition:{duration:0.4,ease:"easeOut"}},
+  exit:{opacity:0,y:-26,transition:{duration:0.26}},
+};
+const pop={
+  hidden:{scale:0,opacity:0},
+  visible:{scale:1,opacity:1,transition:{type:"spring",stiffness:280,damping:14}},
+};
+const stg={visible:{transition:{staggerChildren:0.1}}};
+const CC=["#facc15","#3b82f6","#10b981","#f97316","#ec4899","#8b5cf6","#ef4444","#06b6d4"];
+
+/* ═══════════════════════════════════════════════════════════════════════
+   CONFETTI — mount a new instance (unique key) per burst
+═══════════════════════════════════════════════════════════════════════ */
+function Confetti(){
+  const pts=useMemo(()=>Array.from({length:42},(_,i)=>{
+    const a=(i/42)*2*Math.PI+(Math.random()-.5)*.9;
+    const r=110+Math.random()*270;
+    return{id:i,x:Math.cos(a)*r,y:Math.sin(a)*r-65,
+      rot:(Math.random()-.5)*720,
+      col:CC[Math.floor(Math.random()*CC.length)],
+      sz:7+Math.random()*9,round:Math.random()>.45,
+      delay:Math.random()*.22,dur:1+Math.random()*.6};
+  }),[]);
+  return(
+    <div className="fixed inset-0 pointer-events-none z-50"
+      style={{display:"flex",alignItems:"center",justifyContent:"center"}} aria-hidden="true">
+      {pts.map(p=>(
+        <motion.div key={p.id}
+          initial={{x:0,y:0,scale:1,opacity:1,rotate:0}}
+          animate={{x:p.x,y:p.y,scale:.15,opacity:0,rotate:p.rot}}
+          transition={{duration:p.dur,ease:"easeOut",delay:p.delay}}
+          style={{position:"absolute",width:p.sz,height:p.sz,
+            borderRadius:p.round?"50%":"3px",backgroundColor:p.col}}/>
+      ))}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   GLOWING SHIELD PROGRESS BAR
+═══════════════════════════════════════════════════════════════════════ */
+function ProgressBar({score,total}){
+  const pct=Math.round((score/total)*100);
+  return(
+    <div className="w-full mb-3" dir="rtl">
+      <div className="flex items-center gap-2">
+        <span className="shield-glow text-3xl select-none flex-shrink-0" aria-hidden="true">🛡️</span>
+        <div className="flex-1">
+          <div className="flex justify-between text-xs font-black text-blue-700 mb-1">
+            <span>מד הביטחון</span><span>{score}/{total} נכון</span>
+          </div>
+          <div className={`w-full h-5 rounded-full border-2 border-blue-300 overflow-hidden ${pct>0?"track-pulse":""}`}
+            style={{background:"linear-gradient(135deg,#dbeafe,#eff6ff)"}}>
+            <motion.div className="h-full rounded-full relative overflow-hidden"
+              style={{background:"linear-gradient(90deg,#f59e0b,#facc15,#fde68a)",
+                boxShadow:"0 0 8px rgba(250,204,21,.5)"}}
+              initial={{width:0}} animate={{width:`${pct}%`}} transition={{duration:.75,ease:"easeOut"}}>
+              <div className="bar-shimmer absolute inset-0 opacity-50"
+                style={{background:"linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent)",width:"40%"}}/>
+            </motion.div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   HEADER — level pills + progress bar
+═══════════════════════════════════════════════════════════════════════ */
+const PILLS=[
+  {num:1,emoji:"📜",screens:["level1","tr1","mg1i","mg1p"]},
+  {num:2,emoji:"👑",screens:["level2","tr2","mg2i","mg2p"]},
+  {num:3,emoji:"🛡️",screens:["level3","tr3"]},
+];
+function Header({screen,score}){
+  const cur=PILLS.find(l=>l.screens.includes(screen))?.num||0;
+  return(
+    <div className="w-full max-w-2xl mx-auto px-4 pt-3 pb-1 no-print" dir="rtl">
+      <div className="flex gap-2 justify-center mb-2">
+        {PILLS.map(l=>(
+          <motion.div key={l.num}
+            animate={l.num===cur?{scale:[1,1.12,1]}:{}}
+            transition={{duration:.32}}
+            className={`rounded-full px-3 py-1 text-sm font-black border-2 select-none transition-colors ${
+              l.num<cur?"bg-green-400 border-green-600 text-white":
+              l.num===cur?"bg-yellow-400 border-yellow-600 text-blue-800":
+              "bg-blue-100 border-blue-200 text-blue-300"}`}>
+            {l.num<cur?"✅":l.emoji} {l.num}
+          </motion.div>
+        ))}
+      </div>
+      <ProgressBar score={score} total={6}/>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   WELCOME SCREEN
+═══════════════════════════════════════════════════════════════════════ */
+function WelcomeScreen({onStart}){
+  return(
+    <motion.div key="welcome" variants={fadeUp} initial="hidden" animate="visible" exit="exit"
+      className="flex flex-col items-center justify-center min-h-screen p-6 text-center" dir="rtl">
+      {/* Floating lion */}
+      <motion.div
+        animate={{y:[0,-18,-5,-20,0],x:[0,4,-3,2,0],rotate:[0,3,-2,1,0],scale:[1,1.07,1.02,1.06,1]}}
+        transition={{duration:4,repeat:Infinity,ease:"easeInOut"}}
+        className="select-none mb-4" style={{fontSize:"clamp(80px,18vw,120px)",display:"inline-block",
+          filter:"drop-shadow(0 8px 18px rgba(250,204,21,.5))"}} aria-label="אריה">🦁</motion.div>
+      <motion.h1 variants={pop} className="text-4xl md:text-5xl font-black text-blue-700 mb-2 leading-tight">
+        שאגת הארי</motion.h1>
+      <motion.h2 variants={fadeUp} className="text-xl md:text-2xl font-bold text-yellow-500 mb-5">
+        המשימה של כולנו 🇮🇱</motion.h2>
+      <motion.p variants={fadeUp}
+        className="text-base md:text-lg text-blue-600 max-w-sm mb-8 leading-relaxed font-medium bg-blue-50 rounded-3xl p-4 border-2 border-blue-200">
+        הצטרף/י למשימה! נלמד יחד על ישראל, על החברים שלנו, ונשחק משחקים שיעזרו לנו להבין איך שומרים על הבית שלנו. 💪
+      </motion.p>
+      <motion.button whileHover={{scale:1.08,rotate:-1}} whileTap={{scale:.89}}
+        onClick={onStart}
+        className="bg-yellow-400 hover:bg-yellow-300 text-blue-800 font-black text-xl md:text-2xl py-4 px-10 rounded-3xl border-4 border-yellow-600 cursor-pointer transition-colors"
+        style={{boxShadow:"0 6px 26px rgba(250,204,21,.55)"}}>
+        🚀 התחל/י משימה!</motion.button>
+      <div className="mt-8 flex gap-3 text-2xl opacity-40 select-none" aria-hidden="true">✨ 🌟 👑 🌟 ✨</div>
+    </motion.div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   GOLDEN SCROLL — הידעת?
+═══════════════════════════════════════════════════════════════════════ */
+function GoldenScroll({text}){
+  return(
+    <motion.div variants={fadeUp}
+      className="rounded-2xl border-2 border-yellow-300 bg-gradient-to-r from-yellow-50 to-amber-50 px-4 py-3 mb-4 flex gap-3 shadow-sm" dir="rtl">
+      <span className="text-3xl flex-shrink-0 mt-0.5" aria-hidden="true">📜</span>
+      <div>
+        <span className="font-black text-yellow-700 text-xs uppercase tracking-wide">הידעת? </span>
+        <span className="font-semibold text-yellow-800 text-sm md:text-base leading-relaxed">{text}</span>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LEADER IMAGE — loads local file, falls back to flag emoji
+═══════════════════════════════════════════════════════════════════════ */
+function LeaderImg({src,fb,isRival}){
+  const [err,setErr]=useState(false);
+  const ring=isRival?"border-gray-400":"border-yellow-400";
+  if(err) return(
+    <div className={`w-24 h-24 mx-auto mb-2 rounded-xl border-4 ${ring} shadow-xl flex items-center justify-center text-5xl bg-white select-none`}>{fb}</div>
+  );
+  return(
+    <div className={`w-24 h-24 mx-auto mb-2 rounded-xl border-4 ${ring} shadow-xl overflow-hidden`}>
+      <img src={src} alt="" onError={()=>setErr(true)} className="w-full h-full object-cover object-top" draggable="false"/>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   COLLECTOR LEADER CARD
+   Dark gradient background, gold border, speech-bubble toggle.
+   w-full ensures full width on mobile; container uses flex-col md:flex-row.
+═══════════════════════════════════════════════════════════════════════ */
+function LeaderCard({l}){
+  const [q,setQ]=useState(false);
+  const rival=l.side==="rival";
+  return(
+    <motion.div variants={pop}
+      whileHover={{scale:1.04,rotate:rival?1.8:-1.8}}
+      className={`w-full rounded-3xl border-4 shadow-2xl overflow-hidden flex flex-col ${rival?"border-gray-500":"border-yellow-400"}`}
+      style={{background:rival?"linear-gradient(160deg,#1f2937,#374151)":"linear-gradient(160deg,#1e3a5f,#1d4ed8)"}}>
+      {/* Top colour stripe */}
+      <div className={`h-2 ${rival?"bg-gray-400":"bg-gradient-to-r from-yellow-400 to-amber-500"}`}/>
+      {/* Photo */}
+      <div className="pt-4 px-4">
+        <LeaderImg src={l.img} fb={l.fb} isRival={rival}/>
+        {/* Card-type badge */}
+        <div className={`text-center text-xs font-black uppercase tracking-widest mb-1 ${rival?"text-gray-400":"text-yellow-400"}`}>
+          {rival?"⚠️ יריב":"⭐ בעל ברית"}</div>
+      </div>
+      {/* Info */}
+      <div className="px-4 pb-2 flex-1 flex flex-col text-center">
+        <div className="font-black text-white text-sm md:text-base mb-0.5">{l.name}</div>
+        <div className={`text-xs font-bold uppercase tracking-wide mb-2 ${rival?"text-gray-400":"text-yellow-300"}`}>{l.role}</div>
+        <p className="text-xs text-blue-100 leading-relaxed flex-1">{l.desc}</p>
+        {/* Speech bubble btn */}
+        <motion.button whileHover={{scale:1.2}} whileTap={{scale:.82}}
+          onClick={()=>setQ(!q)}
+          className={`mt-2 mx-auto text-xl cursor-pointer rounded-full px-2 py-0.5 border-2 transition-colors ${q?"bg-blue-700 border-blue-400":"bg-blue-900 border-blue-600 hover:border-blue-400"}`}
+          aria-label="ציטוט">💬</motion.button>
+        <AnimatePresence>
+          {q&&(
+            <motion.div initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}}
+              transition={{duration:.26}} className="overflow-hidden mt-2 rounded-2xl border-2 border-blue-500 bg-blue-900 p-2 text-xs font-bold text-blue-100 leading-relaxed" dir="rtl">
+              💬 "{l.quote}"
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      {/* Bottom stripe */}
+      <div className={`h-1.5 ${rival?"bg-gray-500":"bg-gradient-to-r from-yellow-400 to-amber-500"}`}/>
+    </motion.div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LEVEL SCREEN — generic for all 3 levels
+═══════════════════════════════════════════════════════════════════════ */
+function LevelScreen({data,onNext}){
+  return(
+    <motion.div key={`level${data.id}`} variants={fadeUp} initial="hidden" animate="visible" exit="exit"
+      className="w-full max-w-2xl mx-auto p-4 md:p-6" dir="rtl">
+      {/* Banner */}
+      <motion.div variants={pop}
+        className={`rounded-3xl border-4 ${data.border} bg-gradient-to-br ${data.gradient} p-5 mb-5 text-center shadow-lg`}>
+        <div className="text-5xl mb-2">{data.emoji}</div>
+        <h2 className="text-2xl md:text-3xl font-black text-white drop-shadow">{data.title}</h2>
+      </motion.div>
+      {/* Bullets */}
+      <motion.div variants={stg} initial="hidden" animate="visible" className="space-y-3 mb-4">
+        {data.bullets.map((b,i)=>(
+          <motion.div key={i} variants={fadeUp}
+            className="bg-white rounded-2xl border-2 border-blue-200 px-4 py-3 text-blue-800 font-medium text-base md:text-lg shadow-sm leading-relaxed">{b}</motion.div>
+        ))}
+      </motion.div>
+      {/* Golden scroll */}
+      {data.scroll&&<GoldenScroll text={data.scroll}/>}
+      {/* Leader cards — flex-col on mobile, flex-row on md+ */}
+      {data.leaders&&(
+        <motion.div variants={stg} initial="hidden" animate="visible"
+          className="flex flex-col md:flex-row gap-4 mb-4">
+          {data.leaders.map((l,i)=><LeaderCard key={i} l={l}/>)}
+        </motion.div>
+      )}
+      <motion.button whileHover={{scale:1.05}} whileTap={{scale:.90}}
+        onClick={onNext}
+        className="w-full bg-blue-600 hover:bg-blue-500 text-white font-black text-lg md:text-xl py-4 rounded-3xl border-4 border-blue-800 shadow-lg cursor-pointer transition-colors">
+        📝 לשאלת הידע! ←</motion.button>
+    </motion.div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TRIVIA ROUND — 2 questions in sequence, returns total correct to parent
+═══════════════════════════════════════════════════════════════════════ */
+function TriviaRound({questions,onComplete}){
+  const [qi,setQi]=useState(0);       // question index
+  const [sel,setSel]=useState(null);  // selected option index
+  const [done,setDone]=useState(false);
+  const [ck,setCk]=useState(0);       // confetti key
+  const [showC,setShowC]=useState(false);
+  const scoreRef=useRef(0);
+
+  const q=questions[qi];
+  const isLast=qi>=questions.length-1;
+  const correct=sel===q.c;
+
+  function handleSelect(idx){
+    if(done) return;
+    setSel(idx);
+    setDone(true);
+    if(idx===q.c){
+      scoreRef.current++;
+      setCk(k=>k+1);
+      setShowC(true);
+      setTimeout(()=>setShowC(false),2100);
+    }
+  }
+
+  function handleNext(){
+    if(isLast){ onComplete(scoreRef.current); }
+    else{ setQi(i=>i+1); setSel(null); setDone(false); setShowC(false); }
+  }
+
+  return(
+    <>
+      {showC&&<Confetti key={ck}/>}
+      <motion.div key={`q${qi}`} variants={fadeUp} initial="hidden" animate="visible" exit="exit"
+        className="w-full max-w-2xl mx-auto p-4 md:p-6" dir="rtl">
+        {/* Counter pill */}
+        <div className="flex justify-between items-center mb-3">
+          <div className="bg-blue-100 border-2 border-blue-300 rounded-full px-3 py-1 text-xs font-black text-blue-700">
+            שאלה {qi+1} מתוך {questions.length}</div>
+          <div className="text-yellow-500 font-black text-xl">🎯</div>
+        </div>
+        {/* Question */}
+        <motion.div variants={pop}
+          className="rounded-3xl border-4 border-yellow-400 bg-yellow-50 p-5 mb-5 text-center shadow">
+          <h3 className="text-xl md:text-2xl font-black text-blue-800">שאלת ידע!</h3>
+          <p className="mt-2 text-base md:text-lg text-blue-700 font-semibold leading-snug">{q.q}</p>
+        </motion.div>
+        {/* Options grid */}
+        <motion.div variants={stg} initial="hidden" animate="visible"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+          {q.opts.map((opt,idx)=>{
+            let cls="rounded-3xl border-4 p-4 text-base font-bold text-right shadow transition-all cursor-pointer w-full ";
+            if(!done)              cls+="bg-white border-blue-300 text-blue-700 hover:bg-blue-50 hover:border-blue-500";
+            else if(idx===q.c)     cls+="bg-green-100 border-green-500 text-green-800";
+            else if(idx===sel)     cls+="bg-red-100 border-red-400 text-red-700";
+            else                   cls+="bg-gray-100 border-gray-200 text-gray-400 opacity-40";
+            return(
+              <motion.button key={idx} variants={fadeUp}
+                whileHover={!done?{scale:1.04}:{}} whileTap={!done?{scale:.91}:{}}
+                onClick={()=>handleSelect(idx)} className={cls}>
+                <span className="inline-block bg-blue-600 text-white text-xs font-black rounded-full w-6 h-6 leading-6 text-center ml-2 align-middle">
+                  {["א","ב","ג","ד"][idx]}</span>{opt}
+              </motion.button>
+            );
+          })}
+        </motion.div>
+        {/* Feedback */}
+        <AnimatePresence>
+          {done&&(
+            <motion.div variants={pop} initial="hidden" animate="visible"
+              className={`rounded-3xl border-4 p-4 mb-4 text-center ${correct?"bg-green-50 border-green-400 text-green-800":"bg-orange-50 border-orange-400 text-orange-800"}`}>
+              <div className="text-4xl mb-1">{correct?"🎉":"💡"}</div>
+              <p className="font-black text-lg mb-1">{correct?"כל הכבוד! תשובה נכונה!":"לא נורא! הנה התשובה:"}</p>
+              {!correct&&<p className="font-bold mb-2">✅ {q.opts[q.c]}</p>}
+              <div className="bg-white rounded-2xl p-3 mt-2 border-2 border-current border-opacity-20">
+                <span className="font-black">💡 ידעת? </span>{q.fact}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        {done&&(
+          <motion.button variants={pop} initial="hidden" animate="visible"
+            whileHover={{scale:1.06}} whileTap={{scale:.90}} onClick={handleNext}
+            className="w-full bg-yellow-400 hover:bg-yellow-300 text-blue-800 font-black text-lg md:text-xl py-4 rounded-3xl border-4 border-yellow-600 shadow-lg cursor-pointer transition-colors">
+            {isLast?"המשך במשימה →":"שאלה הבאה →"}</motion.button>
+        )}
+      </motion.div>
+    </>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MINIGAME INTRO — Start / Skip
+═══════════════════════════════════════════════════════════════════════ */
+function MGIntro({cfg,onStart,onSkip}){
+  return(
+    <motion.div variants={fadeUp} initial="hidden" animate="visible" exit="exit"
+      className="w-full max-w-2xl mx-auto p-4 md:p-6 text-center" dir="rtl">
+      <motion.div animate={{y:[0,-13,0],rotate:[0,5,-5,0]}} transition={{duration:2.4,repeat:Infinity}}
+        className="text-7xl md:text-8xl mb-4 select-none" aria-hidden="true">{cfg.emoji}</motion.div>
+      <motion.div variants={pop}
+        className={`rounded-3xl border-4 border-yellow-400 bg-gradient-to-br ${cfg.gradient} p-5 mb-5 shadow-lg`}>
+        <h2 className="text-2xl md:text-3xl font-black text-white drop-shadow mb-3">{cfg.title}</h2>
+        <p className="text-white font-semibold text-base md:text-lg leading-relaxed mb-3">{cfg.desc}</p>
+        <div className="bg-white bg-opacity-20 rounded-2xl px-4 py-2 text-white font-bold text-sm">{cfg.tip}</div>
+      </motion.div>
+      <div className="flex gap-3">
+        <motion.button whileHover={{scale:1.06}} whileTap={{scale:.88}} onClick={onStart}
+          className="flex-1 bg-green-500 hover:bg-green-400 text-white font-black text-xl py-4 rounded-3xl border-4 border-green-700 shadow-lg cursor-pointer transition-colors">
+          🎮 התחל/י!</motion.button>
+        <motion.button whileHover={{scale:1.04}} whileTap={{scale:.91}} onClick={onSkip}
+          className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-600 font-black text-lg py-4 rounded-3xl border-4 border-gray-300 shadow cursor-pointer transition-colors">
+          ⏭️ דלג/י</motion.button>
+      </div>
+    </motion.div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MAMAD RUN — rapid tap game
+   Lion runs right-to-left (RTL: home on right, mamad on left).
+   15 taps needed, 15-second timer.
+═══════════════════════════════════════════════════════════════════════ */
+const MAMAD_TAPS=15;
+function MamadRun({onComplete}){
+  const [taps,setTaps]=useState(0);
+  const [t,setT]=useState(15);
+  const [gs,setGs]=useState("play"); // play|won|lost
+  const gsR=useRef("play");
+
+  useEffect(()=>{
+    if(gs!=="play") return;
+    const id=setInterval(()=>{
+      setT(v=>{
+        if(v<=1){ if(gsR.current==="play"){gsR.current="lost";setGs("lost");} return 0; }
+        return v-1;
+      });
+    },1000);
+    return()=>clearInterval(id);
+  },[gs]);
+
+  useEffect(()=>{
+    if(taps>=MAMAD_TAPS&&gsR.current==="play"){ gsR.current="won"; setGs("won"); }
+  },[taps]);
+
+  useEffect(()=>{
+    if(gs==="won"||gs==="lost"){
+      const id=setTimeout(()=>onComplete(gs==="won"),2300); return()=>clearTimeout(id);
+    }
+  },[gs]);
+
+  function tap(){ if(gsR.current!=="play") return; setTaps(p=>Math.min(MAMAD_TAPS,p+1)); }
+
+  const pct=(taps/MAMAD_TAPS)*100;
+  const red=t<=5;
+
+  return(
+    <motion.div variants={fadeUp} initial="hidden" animate="visible" exit="exit"
+      className="w-full max-w-2xl mx-auto p-4 md:p-6" dir="rtl">
+      {/* HUD */}
+      <div className="flex justify-between items-center mb-4">
+        <motion.div animate={red?{scale:[1,1.15,1]}:{}} transition={{duration:.5,repeat:red?Infinity:0}}
+          className={`font-black text-3xl ${red?"text-red-500":"text-blue-700"}`}>⏱️ {t}</motion.div>
+        <div className="text-center font-bold text-blue-600 text-sm">{taps}/{MAMAD_TAPS} צעדים</div>
+        <div className="font-black text-yellow-500 text-2xl">🛡️</div>
+      </div>
+      {/* Track */}
+      <div className="relative rounded-3xl border-4 border-sky-300 mb-5 overflow-hidden"
+        style={{height:110,background:"linear-gradient(180deg,#bae6fd,#e0f2fe)"}}>
+        {/* Ground */}
+        <div className="absolute bottom-0 inset-x-0 h-10" style={{background:"linear-gradient(0deg,#16a34a,#4ade80)"}}/>
+        {/* House (right side in RTL = start) */}
+        <div className="absolute text-3xl select-none" style={{right:"4%",bottom:"28px"}} aria-hidden="true">🏠</div>
+        {/* Mamad (left side = destination) */}
+        <div className="absolute text-3xl select-none" style={{left:"4%",bottom:"28px"}} aria-hidden="true">🛡️</div>
+        {/* Progress track */}
+        <div className="absolute top-3 left-10 right-10 h-2 bg-blue-200 rounded-full overflow-hidden">
+          <motion.div className="h-full bg-yellow-400 rounded-full"
+            animate={{width:`${pct}%`}} transition={{duration:.12}}/>
+        </div>
+        {/* Lion — starts near right (RTL home), moves to left (mamad) */}
+        <motion.div className="absolute text-4xl select-none"
+          style={{bottom:"26px",transform:"translateX(50%) scaleX(-1)"}}
+          animate={{right:`${8+pct*.76}%`}} transition={{duration:.14,ease:"easeOut"}}
+          aria-hidden="true">🦁</motion.div>
+        {/* Overlay */}
+        <AnimatePresence>
+          {(gs==="won"||gs==="lost")&&(
+            <motion.div initial={{opacity:0}} animate={{opacity:1}}
+              className="absolute inset-0 bg-black/55 rounded-3xl flex items-center justify-center">
+              <div className="text-center">
+                <div className="text-5xl mb-1">{gs==="won"?"🎉":"😅"}</div>
+                <div className="text-white font-black text-lg drop-shadow">
+                  {gs==="won"?'הגעת לממ"ד! בטוח! 🛡️':'לא הספקת — ננסה שוב! 💪'}</div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      {/* Big tap button — full width, easy to tap on mobile */}
+      {gs==="play"&&(
+        <motion.button whileTap={{scale:.85}} onPointerDown={tap}
+          className="w-full bg-yellow-400 text-blue-800 font-black text-3xl md:text-4xl rounded-3xl border-4 border-yellow-600 select-none cursor-pointer"
+          style={{padding:"clamp(24px,6vw,40px) 16px",touchAction:"manipulation",userSelect:"none",
+            boxShadow:"0 6px 22px rgba(250,204,21,.55)"}}>
+          🏃 רוץ! לחץ/י בלי לעצור!</motion.button>
+      )}
+    </motion.div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   IRON DOME INTERCEPT
+   Ref-based tick loop (100ms) to avoid stale closures.
+   Win: 5 intercepts | Lose: 3 missed.
+═══════════════════════════════════════════════════════════════════════ */
+const BH=280, TS=50, WIN=5, LOSE=3;
+function IronDome({onComplete}){
+  const [threats,setThreats]=useState([]);
+  const [exps,setExps]=useState([]);
+  const [ic,setIc]=useState(0);
+  const [mc,setMc]=useState(0);
+  const [gs,setGs]=useState("play");
+  const tRef=useRef([]); const nid=useRef(0);
+  const gsR=useRef("play"); const icR=useRef(0); const mcR=useRef(0);
+
+  useEffect(()=>{tRef.current=threats;},[threats]);
+  useEffect(()=>{gsR.current=gs;},[gs]);
+
+  // Spawn
+  useEffect(()=>{
+    if(gs!=="play") return;
+    const id=setInterval(()=>{
+      if(gsR.current!=="play") return;
+      const t={id:nid.current++,x:10+Math.random()*78,y:-TS,spd:4+Math.random()*2.5};
+      tRef.current=[...tRef.current,t]; setThreats([...tRef.current]);
+    },1500);
+    return()=>clearInterval(id);
+  },[gs]);
+
+  // Physics
+  useEffect(()=>{
+    if(gs!=="play") return;
+    const id=setInterval(()=>{
+      if(gsR.current!=="play") return;
+      let missed=0; const next=[];
+      for(const t of tRef.current){
+        const ny=t.y+t.spd;
+        if(ny>BH) missed++; else next.push({...t,y:ny});
+      }
+      tRef.current=next; setThreats([...next]);
+      if(missed>0){ mcR.current+=missed; setMc(mcR.current); }
+    },100);
+    return()=>clearInterval(id);
+  },[gs]);
+
+  // Win/lose
+  useEffect(()=>{if(ic>=WIN&&gsR.current==="play"){gsR.current="won";setGs("won");}},[ic]);
+  useEffect(()=>{if(mc>=LOSE&&gsR.current==="play"){gsR.current="lost";setGs("lost");}},[mc]);
+  useEffect(()=>{
+    if(gs==="won"||gs==="lost"){
+      const id=setTimeout(()=>onComplete(gs==="won"),2500); return()=>clearTimeout(id);
+    }
+  },[gs]);
+
+  function intercept(id,x,y){
+    if(gsR.current!=="play") return;
+    tRef.current=tRef.current.filter(t=>t.id!==id); setThreats([...tRef.current]);
+    icR.current++; setIc(icR.current);
+    const eid=Date.now()+Math.random();
+    setExps(e=>[...e,{id:eid,x,y}]);
+    setTimeout(()=>setExps(e=>e.filter(x=>x.id!==eid)),650);
+  }
+
+  return(
+    <motion.div variants={fadeUp} initial="hidden" animate="visible" exit="exit"
+      className="w-full max-w-2xl mx-auto p-4 md:p-6" dir="rtl">
+      {/* HUD */}
+      <div className="flex justify-between items-center mb-3">
+        <div className="bg-green-100 border-2 border-green-400 rounded-2xl px-3 py-1 font-black text-green-700 text-sm">✅ יורט: {ic}/{WIN}</div>
+        <div className="font-black text-blue-300 text-base">כיפת ברזל 🛡️</div>
+        <div className="bg-red-100 border-2 border-red-400 rounded-2xl px-3 py-1 font-black text-red-700 text-sm">💥 פוגע: {mc}/{LOSE}</div>
+      </div>
+      {/* Board */}
+      <div className="relative w-full rounded-3xl border-4 border-blue-600 overflow-hidden"
+        style={{height:BH,background:"linear-gradient(180deg,#0f172a 0%,#1e3a5f 55%,#1d4ed8 100%)"}}>
+        {/* Stars */}
+        <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+          {[...Array(16)].map((_,i)=>(
+            <div key={i} className="absolute rounded-full bg-white"
+              style={{width:2,height:2,left:`${6+(i*31)%88}%`,top:`${4+(i*19)%58}%`,opacity:.2+(i%4)*.15}}/>
+          ))}
+        </div>
+        {/* Threats */}
+        {threats.map(t=>(
+          <motion.button key={t.id}
+            initial={{opacity:0,scale:.4}} animate={{opacity:1,scale:1}} transition={{duration:.18}}
+            className="absolute flex items-center justify-center rounded-full bg-red-500 border-2 border-red-300 cursor-pointer select-none threat-pulse"
+            style={{width:TS,height:TS,left:`${t.x}%`,top:t.y,transform:"translateX(-50%)",
+              fontSize:"22px",touchAction:"manipulation"}}
+            onClick={()=>intercept(t.id,t.x,t.y)} aria-label="ירוט טיל">🚀</motion.button>
+        ))}
+        {/* Explosions */}
+        {exps.map(e=>(
+          <motion.div key={e.id}
+            initial={{scale:.4,opacity:1}} animate={{scale:2.4,opacity:0}} transition={{duration:.55}}
+            className="absolute pointer-events-none text-3xl"
+            style={{left:`${e.x}%`,top:e.y,transform:"translate(-50%,-50%)"}} aria-hidden="true">💥</motion.div>
+        ))}
+        {/* Ground */}
+        <div className="absolute bottom-0 inset-x-0 h-12 flex items-center justify-around px-3"
+          style={{background:"linear-gradient(0deg,#14532d,#16a34a)"}}>
+          {["🏠","🕍","🏠","🏛️","🏠"].map((ic,i)=>(
+            <span key={i} className="text-xl md:text-2xl select-none" aria-hidden="true">{ic}</span>
+          ))}
+        </div>
+        {/* Overlay */}
+        <AnimatePresence>
+          {(gs==="won"||gs==="lost")&&(
+            <motion.div initial={{opacity:0}} animate={{opacity:1}}
+              className="absolute inset-0 flex items-center justify-center bg-black/65 rounded-3xl">
+              <div className="text-center">
+                <div className="text-6xl mb-3" aria-hidden="true">{gs==="won"?"🏆":"💔"}</div>
+                <div className="text-white font-black text-2xl drop-shadow">
+                  {gs==="won"?"הגנת על הבית! 🎉":"ננסה שוב! 💪"}</div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      {gs==="play"&&(
+        <motion.p animate={{opacity:[.6,1,.6]}} transition={{duration:1.4,repeat:Infinity}}
+          className="text-center mt-3 text-blue-600 font-bold text-sm" dir="rtl">
+          לחץ/י על הטילים האדומים כדי לירוט אותם! 🎯</motion.p>
+      )}
+    </motion.div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   CERTIFICATE SCREEN
+   No name input. Official look. Gold seal. Print button.
+═══════════════════════════════════════════════════════════════════════ */
+function CertScreen({score,mgWins,onRestart}){
+  const [ck,setCk]=useState(0); const [showC,setShowC]=useState(false);
+  const total=score+mgWins; const max=8;
+  const rank=total>=7?"מצטיין/ת":total>=5?"גיבור/ת":"לוחם/ת";
+
+  useEffect(()=>{
+    const t1=setTimeout(()=>{setCk(k=>k+1);setShowC(true);},400);
+    const t2=setTimeout(()=>setShowC(false),3400);
+    return()=>{clearTimeout(t1);clearTimeout(t2);};
+  },[]);
+
+  return(
+    <>
+      {showC&&<Confetti key={ck}/>}
+      <motion.div key="cert" variants={fadeUp} initial="hidden" animate="visible" exit="exit"
+        className="w-full max-w-2xl mx-auto p-4 md:p-6 text-center" dir="rtl">
+
+        {/* Trophy */}
+        <motion.div animate={{rotate:[0,-10,10,-5,5,0],scale:[1,1.2,1]}} transition={{duration:1.3}}
+          className="text-7xl md:text-8xl mb-4 select-none" aria-hidden="true">
+          {total>=6?"🏆":"🎖️"}</motion.div>
+
+        {/* ── The Certificate Card ───────────────────────────────────── */}
+        <div id="cert-printable">
+          <motion.div variants={pop}
+            className="rounded-3xl border-4 border-yellow-400 cert-glow bg-gradient-to-br from-yellow-50 via-white to-blue-50 p-6 md:p-8 shadow-2xl relative overflow-hidden"
+            style={{boxShadow:"0 0 40px rgba(250,204,21,.4)"}}>
+
+            {/* Watermark */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none opacity-5"
+              style={{fontSize:"180px"}} aria-hidden="true">🦁</div>
+
+            {/* Header decorations */}
+            <div className="flex justify-center gap-1 text-xl mb-2 select-none" aria-hidden="true">
+              {'🌟✨👑✨🌟'.split('').map((c,i)=><span key={i}>{c}</span>)}
+            </div>
+
+            {/* Gold seal */}
+            <motion.div animate={{rotate:[0,5,-5,0],scale:[1,1.08,1]}}
+              transition={{duration:3,repeat:Infinity,ease:"easeInOut"}}
+              className="text-6xl mb-3 select-none" aria-hidden="true">🎖️</motion.div>
+
+            {/* Certificate text */}
+            <p className="text-xs font-bold text-yellow-700 uppercase tracking-[0.2em] mb-1">מדינת ישראל — שאגת הארי</p>
+            <h2 className="text-2xl md:text-3xl font-black text-blue-800 mb-1 leading-tight">
+              תעודת גיבור/ת שאגת הארי</h2>
+            <h3 className="text-lg md:text-xl font-black text-yellow-600 mb-4">
+              🦁 מומחה/ית הגנה צעיר/ה — דרגה: {rank}</h3>
+
+            {/* Score summary */}
+            <div className="grid grid-cols-2 gap-3 mb-5 max-w-xs mx-auto">
+              <div className="bg-white rounded-2xl border-2 border-green-200 p-3 shadow-sm">
+                <div className="text-2xl font-black text-green-600">{score}/6</div>
+                <div className="text-xs font-bold text-gray-500">שאלות ידע ✅</div>
+              </div>
+              <div className="bg-white rounded-2xl border-2 border-blue-200 p-3 shadow-sm">
+                <div className="text-2xl font-black text-blue-600">{mgWins}/2</div>
+                <div className="text-xs font-bold text-gray-500">משחקים 🎮</div>
+              </div>
+            </div>
+
+            {/* Main quote */}
+            <motion.p initial={{opacity:0}} animate={{opacity:1}} transition={{delay:.5}}
+              className="text-lg md:text-xl font-black text-blue-800 mb-3 leading-relaxed">
+              "ביחד אנחנו חזקים ובטוחים!" 💪🇮🇱</motion.p>
+            <motion.p initial={{opacity:0}} animate={{opacity:1}} transition={{delay:.9}}
+              className="text-sm text-blue-600 font-medium mb-5 leading-relaxed max-w-sm mx-auto">
+              {total>=6
+                ?"מושלם! ענית על כמעט הכל נכון וניצחת במשחקים. אתה/את גיבור/ת ישראל האמיתי/ת! 🛡️"
+                :total>=4
+                  ?"כל הכבוד! סיימת את המשימה בהצלחה. ישראל גאה בך! 🌟"
+                  :"כל הכבוד על השלמת המשימה! בפעם הבאה תנסה/י עוד קצת!"}
+            </motion.p>
+
+            {/* Stars for score/6 trivia */}
+            <div className="flex justify-center gap-1 text-xl md:text-2xl mb-5 select-none">
+              {Array.from({length:6}).map((_,i)=>(
+                <motion.span key={i}
+                  initial={{scale:0}} animate={{scale:1}}
+                  transition={{delay:1.1+i*.16,type:"spring",stiffness:280}}>
+                  {i<score?"⭐":"☆"}</motion.span>
+              ))}
+            </div>
+
+            {/* Footer decorations */}
+            <div className="border-t-2 border-yellow-200 pt-3 mt-3 flex justify-center gap-4 text-xs text-yellow-600 font-bold select-none">
+              <span>🦁 שאגת הארי</span>
+              <span>🇮🇱</span>
+              <span>2026</span>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Action buttons */}
+        <div className="flex flex-col sm:flex-row gap-3 mt-5 no-print">
+          <motion.button whileHover={{scale:1.06}} whileTap={{scale:.88}}
+            onClick={()=>window.print()}
+            className="flex-1 bg-yellow-400 hover:bg-yellow-300 text-blue-800 font-black text-lg py-4 px-6 rounded-3xl border-4 border-yellow-600 shadow-lg cursor-pointer transition-colors">
+            🖨️ הדפס / שמור תעודה</motion.button>
+          <motion.button whileHover={{scale:1.06,rotate:-1}} whileTap={{scale:.88}}
+            onClick={onRestart}
+            className="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-black text-lg py-4 px-6 rounded-3xl border-4 border-blue-800 shadow-lg cursor-pointer transition-colors">
+            🔄 שחק/י שוב!</motion.button>
+        </div>
+      </motion.div>
+    </>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MAIN APP — state machine
+   Flow: welcome → level1 → tr1 → mg1i → [mg1p] →
+         level2 → tr2 → mg2i → [mg2p] → level3 → tr3 → cert
+═══════════════════════════════════════════════════════════════════════ */
+function App(){
+  const [sc,setSc]=useState("welcome");   // screen id
+  const [score,setScore]=useState(0);      // total trivia correct (max 6)
+  const [mgW,setMgW]=useState(0);          // minigame wins (max 2)
+
+  const go=useCallback(s=>setSc(s),[]);
+
+  function trDone(s){ setScore(x=>x+s); }
+  function mg1Done(w){ if(w) setMgW(x=>x+1); go("level2"); }
+  function mg2Done(w){ if(w) setMgW(x=>x+1); go("level3"); }
+  function restart(){ setSc("welcome"); setScore(0); setMgW(0); }
+
+  const showHdr=!["welcome","cert"].includes(sc);
+
+  /* Wrap minigame play-screens so AnimatePresence can animate them */
+  const Wrap=({k,children})=>(
+    <motion.div key={k} variants={fadeUp} initial="hidden" animate="visible" exit="exit">{children}</motion.div>
+  );
+
+  return(
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-yellow-50">
+      {showHdr&&<Header screen={sc} score={score}/>}
+      <AnimatePresence mode="wait">
+        {sc==="welcome" && <WelcomeScreen  key="welcome"  onStart={()=>go("level1")}/>}
+        {sc==="level1"  && <LevelScreen    key="level1"   data={LEVELS[0]} onNext={()=>go("tr1")}/>}
+        {sc==="tr1"     && <TriviaRound    key="tr1"      questions={TRIVIA_ROUNDS[0]} onComplete={s=>{trDone(s);go("mg1i");}}/>}
+        {sc==="mg1i"    && <MGIntro        key="mg1i"     cfg={MG_DATA.mg1} onStart={()=>go("mg1p")} onSkip={()=>go("level2")}/>}
+        {sc==="mg1p"    && <Wrap k="mg1p"><MamadRun onComplete={mg1Done}/></Wrap>}
+        {sc==="level2"  && <LevelScreen    key="level2"   data={LEVELS[1]} onNext={()=>go("tr2")}/>}
+        {sc==="tr2"     && <TriviaRound    key="tr2"      questions={TRIVIA_ROUNDS[1]} onComplete={s=>{trDone(s);go("mg2i");}}/>}
+        {sc==="mg2i"    && <MGIntro        key="mg2i"     cfg={MG_DATA.mg2} onStart={()=>go("mg2p")} onSkip={()=>go("level3")}/>}
+        {sc==="mg2p"    && <Wrap k="mg2p"><IronDome onComplete={mg2Done}/></Wrap>}
+        {sc==="level3"  && <LevelScreen    key="level3"   data={LEVELS[2]} onNext={()=>go("tr3")}/>}
+        {sc==="tr3"     && <TriviaRound    key="tr3"      questions={TRIVIA_ROUNDS[2]} onComplete={s=>{trDone(s);go("cert");}}/>}
+        {sc==="cert"    && <CertScreen     key="cert"     score={score} mgWins={mgW} onRestart={restart}/>}
+      </AnimatePresence>
+      <footer className="text-center py-4 text-xs text-blue-200 select-none no-print" aria-hidden="true">
+        🦁 שאגת הארי — משחק חינוכי לילדים 🦁
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
