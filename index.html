@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0"/>
   <title>שאגת הארי 🦁 — המשימה של כולנו</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -308,10 +308,10 @@ function LeaderImg({src,fb,isRival}){
   const [err,setErr]=useState(false);
   const ring=isRival?"border-gray-400":"border-yellow-400";
   if(err) return(
-    <div className={`w-24 h-24 mx-auto mb-2 rounded-xl border-4 ${ring} shadow-xl flex items-center justify-center text-5xl bg-white select-none`}>{fb}</div>
+    <div className={`w-16 h-16 md:w-24 md:h-24 mx-auto mb-2 rounded-xl border-4 ${ring} shadow-xl flex items-center justify-center text-4xl md:text-5xl bg-white select-none`}>{fb}</div>
   );
   return(
-    <div className={`w-24 h-24 mx-auto mb-2 rounded-xl border-4 ${ring} shadow-xl overflow-hidden`}>
+    <div className={`w-16 h-16 md:w-24 md:h-24 mx-auto mb-2 rounded-xl border-4 ${ring} shadow-xl overflow-hidden`}>
       <img src={src} alt="" onError={()=>setErr(true)} className="w-full h-full object-cover object-top" draggable="false"/>
     </div>
   );
@@ -333,14 +333,14 @@ function LeaderCard({l}){
       {/* Top colour stripe */}
       <div className={`h-2 ${rival?"bg-gray-400":"bg-gradient-to-r from-yellow-400 to-amber-500"}`}/>
       {/* Photo */}
-      <div className="pt-4 px-4">
+      <div className="pt-3 px-3 md:pt-4 md:px-4">
         <LeaderImg src={l.img} fb={l.fb} isRival={rival}/>
         {/* Card-type badge */}
         <div className={`text-center text-xs font-black uppercase tracking-widest mb-1 ${rival?"text-gray-400":"text-yellow-400"}`}>
           {rival?"⚠️ יריב":"⭐ בעל ברית"}</div>
       </div>
       {/* Info */}
-      <div className="px-4 pb-2 flex-1 flex flex-col text-center">
+      <div className="px-3 pb-2 md:px-4 flex-1 flex flex-col text-center">
         <div className="font-black text-white text-sm md:text-base mb-0.5">{l.name}</div>
         <div className={`text-xs font-bold uppercase tracking-wide mb-2 ${rival?"text-gray-400":"text-yellow-300"}`}>{l.role}</div>
         <p className="text-xs text-blue-100 leading-relaxed flex-1">{l.desc}</p>
@@ -381,7 +381,7 @@ function LevelScreen({data,onNext}){
       <motion.div variants={stg} initial="hidden" animate="visible" className="space-y-3 mb-4">
         {data.bullets.map((b,i)=>(
           <motion.div key={i} variants={fadeUp}
-            className="bg-white rounded-2xl border-2 border-blue-200 px-4 py-3 text-blue-800 font-medium text-base md:text-lg shadow-sm leading-relaxed">{b}</motion.div>
+            className="bg-white rounded-2xl border-2 border-blue-200 px-3 py-2 md:px-4 md:py-3 text-blue-800 font-medium text-sm md:text-lg shadow-sm leading-relaxed">{b}</motion.div>
         ))}
       </motion.div>
       {/* Golden scroll */}
@@ -428,6 +428,12 @@ function TriviaRound({questions,onComplete}){
     }
   }
 
+  // FIX 2: Scroll to top when advancing to the next question inside a round
+  // so the question heading is visible immediately on mobile.
+  useEffect(()=>{
+    window.scrollTo({top:0,behavior:"smooth"});
+  },[qi]);
+
   function handleNext(){
     if(isLast){ onComplete(scoreRef.current); }
     else{ setQi(i=>i+1); setSel(null); setDone(false); setShowC(false); }
@@ -454,7 +460,7 @@ function TriviaRound({questions,onComplete}){
         <motion.div variants={stg} initial="hidden" animate="visible"
           className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
           {q.opts.map((opt,idx)=>{
-            let cls="rounded-3xl border-4 p-4 text-base font-bold text-right shadow transition-all cursor-pointer w-full ";
+            let cls="rounded-3xl border-4 p-3 md:p-4 text-sm md:text-base font-bold text-right shadow transition-all cursor-pointer w-full ";
             if(!done)              cls+="bg-white border-blue-300 text-blue-700 hover:bg-blue-50 hover:border-blue-500";
             else if(idx===q.c)     cls+="bg-green-100 border-green-500 text-green-800";
             else if(idx===sel)     cls+="bg-red-100 border-red-400 text-red-700";
@@ -865,6 +871,12 @@ function App(){
   const [score,setScore]=useState(0);      // total trivia correct (max 6)
   const [mgW,setMgW]=useState(0);          // minigame wins (max 2)
 
+  // FIX 1: Scroll to top on every screen change so mobile users always
+  // see the new content without having to scroll up manually.
+  useEffect(()=>{
+    window.scrollTo({top:0,behavior:"smooth"});
+  },[sc]);
+
   const go=useCallback(s=>setSc(s),[]);
 
   function trDone(s){ setScore(x=>x+s); }
@@ -880,7 +892,7 @@ function App(){
   );
 
   return(
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-yellow-50">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 via-white to-yellow-50">
       {showHdr&&<Header screen={sc} score={score}/>}
       <AnimatePresence mode="wait">
         {sc==="welcome" && <WelcomeScreen  key="welcome"  onStart={()=>go("level1")}/>}
